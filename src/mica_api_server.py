@@ -21,7 +21,7 @@ app.add_middleware(
 )
 
 # MiniMax API 配置
-MINIMAX_API_KEY = "sk-api-a-29Mu755oy_tOgnwC6Ag2XDo7IEAUECuP8LtOes4PRkfgOquAR38GlyKncq4Oi5xcYjk2gIRuO2NqO5DEFY8l5d5YkFBuYgmcVgOg4Eu8f2KxPLfBhs-hI"
+MINIMAX_API_KEY = os.environ.get("MINIMAX_API_KEY")
 MINIMAX_BASE_URL = "https://api.minimaxi.com/anthropic/v1"
 MINIMAX_MODEL = "MiniMax-M2.7"
 
@@ -159,6 +159,8 @@ class ChatRequest(BaseModel):
 
 async def call_minimax(system: str, user_message: str, max_tokens: int = 100) -> str:
     """Call MiniMax LLM API"""
+    if not MINIMAX_API_KEY:
+        return "[配置错误] 请在服务端设置 MINIMAX_API_KEY"
     async with httpx.AsyncClient(timeout=30.0) as client:
         payload = {
             "model": MINIMAX_MODEL,
