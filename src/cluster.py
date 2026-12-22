@@ -14,7 +14,7 @@ from .agents.workers import LighthouseKeeper, Magician, Craftsman, SuperHero
 from .agents.enabling import (
     Planner, Sister, Butler, Coach, Scribe,
     Guide, Evangelist, Operator, Ambassador,
-    Representative, ExperienceArtist
+    Representative, ExperienceArtist, Critic
 )
 
 
@@ -41,6 +41,7 @@ class AgentRegistry:
             "ambassador": Ambassador,
             "representative": Representative,
             "experience_artist": ExperienceArtist,
+            "critic": Critic,
         }
     
     def register(self, agent: BaseAgent) -> None:
@@ -136,6 +137,7 @@ class ClusterManager:
         self.registry.register(Ambassador())
         self.registry.register(Representative())
         self.registry.register(ExperienceArtist())
+        self.registry.register(Critic())
         
         self.logger.info(f"已初始化 {len(self.registry.list_all())} 个Agent")
     
@@ -152,7 +154,7 @@ class ClusterManager:
         self.logger.info(f"收到请求: {request[:50]}...")
         
         # 1. 创建任务
-        task = Task(original_request=request)
+        task = Task(original_request=request, description=request)
         
         # 2. 路由决策
         decision = self.router.route(request)
@@ -215,6 +217,8 @@ class ClusterManager:
                         "plan",
                         enable_context
                     )
+                elif agent_id == "critic":
+                    result = await agent.enable(context.decision.primary_agent, "review", enable_context)
                 elif agent_id == "coach":
                     result = await agent.enable(
                         context.decision.primary_agent,

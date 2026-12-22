@@ -13,8 +13,10 @@
 团队大使 (Ambassador) - 对外联络
 课代表 (Representative) - 信息传递
 体验艺术师 (ExperienceArtist) - 体验优化
+诤言者 (Critic) - 独立质疑与论证审查
 """
 
+import re
 from typing import Any, Dict, List
 from ..agents.base import BaseAgent, AgentConfig, EnablingAgent
 from ..core.message import Task, MessageType
@@ -950,4 +952,50 @@ class ExperienceArtist(EnablingAgent):
             "stages": ["认知", "兴趣", "决策", "使用"],
             "pain_points": [],
             "delight_moments": ["时刻A", "时刻B"]
+        }
+
+
+class Critic(EnablingAgent):
+    """诤言者只提出可核实的问题。规则命中是审查线索，不构成缺陷判定。"""
+
+    _checks = (
+        ("证据", r"\d+(?:\.\d+)?\s*[%％]", "这个比例的基期、样本和计算口径是什么？"),
+        ("前提", r"只要|必然|一定会|就能", "在什么条件下这个推断会失效？有何反例？"),
+        ("权责", r"确保|保证|承诺|无条件", "谁控制兑现承诺的前提？外部审批延迟时由谁负责？"),
+        ("立场", r"自行验收|自己验收|自评自审", "谁有最终验收权？如何独立核实执行方的判断？"),
+    )
+
+    def __init__(self):
+        super().__init__(AgentConfig(
+            id="critic",
+            name="诤言者",
+            description="独立审视共识，依据证据质疑关键假设、推理和承诺边界",
+            work_type=None,
+            complexity_capacity=5,
+            can_support=True,
+            personality={"核心特质": "独立、求证、坦诚", "沟通方式": "直言有据，对事不对人"},
+        ))
+
+    async def enable(self, target_id: str, enable_type: str, context: Dict) -> Dict:
+        if enable_type not in ("review", "support"):
+            return {"status": "unknown_enable_type"}
+
+        text = context.get("content") or context.get("task_description") or ""
+        questions = []
+        for topic, pattern, question in self._checks:
+            match = re.search(pattern, text)
+            if match:
+                questions.append({
+                    "topic": topic,
+                    "line": text.count("\n", 0, match.start()) + 1,
+                    "quote": match.group(),
+                    "question": question,
+                })
+
+        return {
+            "status": "questions" if questions else "no_rule_match",
+            "target": target_id,
+            "questions": questions,
+            "summary": ("请对照原文核实以下问题，由主责人判断是否需要调整。"
+                        if questions else "未命中预设规则。请提供具体论据或使用模型深入审查。"),
         }

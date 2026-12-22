@@ -16,6 +16,14 @@ app = Flask(__name__)
 
 # ── Mock task decomposition (fallback when LLM unavailable) ─────
 FALLBACK_RESPONSES = {
+    'review': {
+        'keywords': ['诤言', '挑刺', '质疑', '审稿', '审查', '逻辑漏洞', '主旨漂移', '立场错位', 'critique'],
+        'work_type': 'M',
+        'agents': [
+            {'id': 'lighthouse', 'task': '核对审查材料和原始要求，判断如何处理反馈'},
+            {'id': 'critic', 'task': '独立质疑关键假设、论据和权责边界，给出可核实的追问'}
+        ]
+    },
     'planning': {
         'keywords': ['计划', '策划', '安排', '准备'],
         'work_type': 'C',

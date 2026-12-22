@@ -14,6 +14,14 @@ sys.path.insert(0, str(Path(__file__).parent / "src"))
 from mica_agent_cluster import ClusterManager
 
 
+def print_critic_review(result):
+    review = result.get("enabling_results", {}).get("critic")
+    if review:
+        print(f"诤言者：{review['summary']}")
+        for item in review["questions"]:
+            print(f"  第{item['line']}行「{item['quote']}」 {item['question']}")
+
+
 async def interactive_mode(cluster: ClusterManager):
     """交互模式"""
     print("=" * 60)
@@ -37,7 +45,7 @@ async def interactive_mode(cluster: ClusterManager):
                 agents = cluster.get_agent_status()
                 print("\n📊 Agent状态:")
                 for agent in agents:
-                    wt = agent.get('work_type', '赋能型')
+                    wt = agent.get('work_type') or '赋能型'
                     cap = agent.get('complexity_capacity', '-')
                     print(f"  {agent['name']} ({agent['id']}) - 类型:{wt} 能力:{cap}")
                 continue
@@ -79,6 +87,7 @@ async def interactive_mode(cluster: ClusterManager):
             enablers = result.get('enabling_agents', [])
             print(f"  赋能角色: {', '.join(enablers) if enablers else '无'}")
             
+            print_critic_review(result)
             if result.get('primary_result') and isinstance(result['primary_result'], dict):
                 pr = result['primary_result']
                 if pr.get('action'):
@@ -103,6 +112,7 @@ async def batch_mode(cluster: ClusterManager, requests: list):
         result = await cluster.execute(req)
         status = "✅" if result.get('success') else "❌"
         print(f"    {status} {result['primary_agent']} / {result['complexity']} / {result['work_type']}")
+        print_critic_review(result)
         results.append(result)
     
     print(f"\n\n📊 批处理完成: {sum(1 for r in results if r.get('success'))}/{len(results)} 成功")

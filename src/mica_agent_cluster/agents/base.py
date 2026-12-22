@@ -19,7 +19,7 @@ class AgentConfig:
     id: str = ""
     name: str = ""
     description: str = ""
-    work_type: WorkType = WorkType.ACTION
+    work_type: Optional[WorkType] = WorkType.ACTION
     complexity_capacity: int = 3  # 能处理的复杂度等级 1-5
     can_delegate: bool = False   # 能否委派任务给其他Agent
     can_coach: bool = False      # 能否教练其他Agent
@@ -162,7 +162,7 @@ class BaseAgent(ABC):
 性格特征：
 {self._format_personality()}
 
-你的角色类型：{self.work_type.value}型
+你的角色类型：{self.work_type.value if self.work_type else "赋能"}型
 """
     
     def _format_personality(self) -> str:
@@ -188,7 +188,7 @@ class BaseAgent(ABC):
         return {
             "id": self.id,
             "name": self.name,
-            "work_type": self.work_type.value,
+            "work_type": self.work_type.value if self.work_type else None,
             "complexity_capacity": self.complexity_capacity,
             "can_delegate": self.can_delegate,
             "can_coach": self.can_coach,

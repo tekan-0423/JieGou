@@ -4,7 +4,7 @@ from .workers import LighthouseKeeper, Magician, Craftsman, SuperHero
 from .enabling import (
     Planner, Sister, Butler, Coach, Scribe,
     Guide, Evangelist, Operator, Ambassador,
-    Representative, ExperienceArtist
+    Representative, ExperienceArtist, Critic
 )
 
 __all__ = [
@@ -12,5 +12,5 @@ __all__ = [
     "LighthouseKeeper", "Magician", "Craftsman", "SuperHero",
     "Planner", "Sister", "Butler", "Coach", "Scribe",
     "Guide", "Evangelist", "Operator", "Ambassador",
-    "Representative", "ExperienceArtist"
+    "Representative", "ExperienceArtist", "Critic"
 ]

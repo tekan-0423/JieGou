@@ -91,7 +91,9 @@ class Router:
             "operator": ["协调", "流程", "优化", "KPI", "效率", "监控"],
             "ambassador": ["联络", "谈判", "合作", "关系", "对外"],
             "representative": ["反馈", "需求", "汇总", "传递", "收集"],
-            "experience_artist": ["体验", "界面", "交互", "感受", "用户"]
+            "experience_artist": ["体验", "界面", "交互", "感受", "用户"],
+            "critic": ["诤言", "挑刺", "质疑", "审稿", "审查", "批判者", "批判性审阅",
+                       "逻辑漏洞", "主旨漂移", "立场错位", "critic", "critique"]
         }
     
     def evaluate_complexity(self, request: str) -> Tuple[TaskComplexity, str]:
@@ -179,6 +181,9 @@ class Router:
         
         for agent_type, keywords in self.enabling_triggers.items():
             for kw in keywords:
+                # 英文关键词按完整单词匹配，避免把 critical 识别为 critic。
+                if kw.isascii() and not re.search(rf"(?<![a-z]){re.escape(kw)}(?![a-z])", request_lower):
+                    continue
                 if kw in request_lower:
                     needs.append((agent_type, kw))
                     break

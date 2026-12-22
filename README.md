@@ -21,7 +21,7 @@
 - 匠人 (Craftsman) - C型，精益构建
 - 超级英雄 (SuperHero) - A型，即时响应
 
-**赋能角色（11个）：**
+**赋能角色（12个）：**
 - 策划人 (Planner) - 计划与协调
 - 知心大姐 (Sister) - 情感支持
 - 管家 (Butler) - 资源与环境
@@ -33,6 +33,16 @@
 - 团队大使 (Ambassador) - 对外联络
 - 课代表 (Representative) - 信息传递
 - 体验艺术师 (ExperienceArtist) - 体验优化
+- 诤言者 (Critic) - 审视共识，提出有证据、可核实的质疑
+
+### 诤言者（`critic`）
+
+诤言者属于「与赋能有关的个体模式」。四类主力角色仍对结果负责。诤言者在团队形成共识时独立核对前提、证据和承诺边界，在反证充分时撤回质疑。它不替作者修改原文或决定是否批准。
+
+例如，方案写道「我方确保月底上线」，而上线审批权在客户手中。诤言者可以追问「若客户未能按时审批，我方承诺的是完成送审还是实际切换？」若合同已经说明顺延条件，应据此收回或缩小质疑。
+
+- **本地集群和 CLI** 按「诤言」「审稿」「挑刺」「质疑」等关键词启用。规则根据原文中的数字、假设和承诺返回行号、短引和追问。未命中规则不代表审查通过。
+- **模型审查** 使用服务端 `POST /chat`，在 `agents` 中指定 `critic`。将原始要求和待审材料放入本次 `message`，诤言者不接收 `context` 中的历史讨论。服务端需通过环境变量 `MINIMAX_API_KEY` 配置凭据。该接口会将指定材料发送至 MiniMax。
 
 ## 快速开始
 
@@ -40,14 +50,18 @@
 import asyncio
 from mica_agent_cluster import ClusterManager
 
-# 初始化集群
-cluster = ClusterManager()
 
-# 执行请求
-result = asyncio.run(cluster.execute("帮我开发一个登录模块"))
+async def main():
+    cluster = ClusterManager()
+    # 查看路由决策，不执行任务
+    print(await cluster.explain("请诤言者审查方案"))
 
-# 查看决策（不执行）
-decision = cluster.explain("我的工作压力很大")
+    # 本地规则只提供问题，由主力角色判断如何处理
+    result = await cluster.execute("请诤言者审稿：只要系统上线，效率就能提升30%。")
+    print(result["enabling_results"]["critic"]["questions"])
+
+
+asyncio.run(main())
 ```
 
 ## 架构
@@ -76,7 +90,7 @@ src/mica_agent_cluster/
 ├── agents/
 │   ├── base.py         # Agent基类
 │   ├── workers.py       # 四种主力Agent
-│   └── enabling.py      # 11种赋能Agent
+│   └── enabling.py      # 12种赋能Agent
 ├── router/
 │   └── router.py       # 中央路由器
 └── cluster.py          # 集群管理器
@@ -84,7 +98,10 @@ src/mica_agent_cluster/
 
 ## 迭代记录
 
-### 迭代6 ✅ (当前)
+### 迭代7 （当前）
+- 新增诤言者，共 4 个主力角色、12 个赋能角色。支持本地规则质询和模型审查。
+
+### 迭代6 ✅
 - CLI交互入口（交互模式 + 批处理模式）
 - 支持 explain/status/history 命令
 

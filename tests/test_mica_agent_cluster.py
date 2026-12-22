@@ -173,6 +173,69 @@ class TestClusterManager:
         assert len(cluster.execution_history) == initial_len + 1
 
 
+class TestCritic:
+    def test_enabling_role(self):
+        from mica_agent_cluster.agents import Critic, EnablingAgent
+        from mica_agent_cluster.agents.personality import get_all_roles_by_pattern
+        from mica_agent_cluster.cluster import AgentRegistry
+
+        critic = AgentRegistry().get_by_type("critic")
+        assert isinstance(critic, Critic)
+        assert isinstance(critic, EnablingAgent)
+        assert critic.can_support and critic.work_type is None
+        assert "critic" in get_all_roles_by_pattern()["赋能"]
+        assert "诤言者" in critic.get_system_prompt()
+        status = ClusterManager().get_agent_status()
+        assert len(status) == 16
+        assert sum(agent["work_type"] is None for agent in status) == 12
+
+    @pytest.mark.parametrize("request_text", [
+        "诤言", "挑刺", "请审查这份报告", "请质疑方案的假设", "请 Critic 审稿并找出逻辑漏洞"
+    ])
+    def test_route_once(self, request_text):
+        decision = Router().route(request_text)
+        assert decision.enabling_agents.count("critic") == 1
+        assert decision.primary_agent != "critic"
+
+    @pytest.mark.parametrize("request_text", ["整理会议纪要", "critical incident", "检查系统状态"])
+    def test_unrelated_tasks(self, request_text):
+        assert "critic" not in Router().route(request_text).enabling_agents
+
+    @pytest.mark.asyncio
+    async def test_review_uses_current_input_only(self):
+        cluster = ClusterManager()
+        result = await cluster.execute("请诤言者挑刺\n只要系统上线，效率就能提升30%。\n我方保证月底交付。")
+        assert result["success"]
+        review = result["enabling_results"]["critic"]
+        assert review["target"] == result["primary_agent"]
+        assert {(q["line"], q["quote"]) for q in review["questions"]} == {
+            (2, "30%"), (2, "只要"), (3, "保证")
+        }
+        again = await cluster.execute("请帮我审稿")
+        empty = again["enabling_results"]["critic"]
+        assert empty["status"] == "no_rule_match"
+        assert empty["questions"] == []
+
+    @pytest.mark.asyncio
+    async def test_critic_receives_only_explicit_material(self, monkeypatch):
+        for dependency in ("fastapi", "httpx"):
+            pytest.importorskip(dependency)
+        import mica_api_server as api
+        calls = {}
+
+        async def fake_model(system, user_message, max_tokens):
+            calls[system] = user_message
+            return "ok"
+
+        monkeypatch.setattr(api, "call_minimax", fake_model)
+        req = api.ChatRequest(message="待审原文", context="作者的结论", agents=["critic", "craftsman"])
+        result = await api.chat(req)
+        assert result["primary"] == "craftsman"
+        assert result["responses"] == {"critic": "ok", "craftsman": "ok"}
+        assert calls[api.AGENT_PROMPTS["critic"]["system"]] == req.message
+        assert req.context in calls[api.AGENT_PROMPTS["craftsman"]["system"]]
+
+
 class TestAgents:
     """Agent基础功能测试"""
     
@@ -184,7 +247,7 @@ class TestAgents:
             "lighthouse", "magician", "craftsman", "superhero",
             "planner", "sister", "butler", "coach", "scribe",
             "guide", "evangelist", "operator", "ambassador",
-            "representative", "experience_artist"
+            "representative", "experience_artist", "critic"
         ]
         for agent_id in expected_agents:
             agent = cluster.registry.get_by_type(agent_id)
